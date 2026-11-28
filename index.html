@@ -718,7 +718,9 @@
     const item = pecaAtual.itemId ? porId[pecaAtual.itemId] : null;
     const preco = item ? item.preco : fam.preco;
     const precoDe = item ? (item.precoDe || 0) : (fam.precoDe || 0);
-    const coresDisp = fam.listaCores;
+    // só cores com estoque (fotos e botões); se nenhuma tiver (ex.: destaque da live esgotado), mostra todas
+    const comEstoque = fam.listaCores.filter(c => c.tams.some(t => t.saldo > 0) || c === cor);
+    const coresDisp = comEstoque.length ? comEstoque : fam.listaCores;
     const det = fam.det || {};
     const fotos = coresDisp.filter(c => c.foto).concat((det.fotos || []).map(u => ({ foto: u, cor: '' })));
     let html = '';

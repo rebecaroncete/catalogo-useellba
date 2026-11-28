@@ -520,6 +520,8 @@
       const f = mapa[k];
       f.listaCores = Object.keys(f.cores).map(kk => f.cores[kk]);
       f.listaCores.forEach(c => c.tams.sort((a, b) => ordenarTam(a.tamanho, b.tamanho)));
+      // foto da cor: de preferência de um tamanho com estoque (ex.: G zerado e GG com estoque na mesma cor)
+      f.listaCores.forEach(c => { const comEst = c.tams.find(t => t.saldo > 0 && t.foto); if (comEst) c.foto = comEst.foto; });
       f.listaCores.sort((a, b) => (b.tams.some(t => t.saldo > 0) ? 1 : 0) - (a.tams.some(t => t.saldo > 0) ? 1 : 0));
       const precos = f.itens.filter(i => i.saldo > 0 || f.saldo <= 0).map(i => i.preco).filter(x => x > 0);
       f.preco = precos.length ? Math.min.apply(null, precos) : 0;

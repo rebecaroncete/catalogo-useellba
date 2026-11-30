@@ -998,7 +998,11 @@
   function desenharObs() { const d = ler(CHAVE_DADOS, { obs: '' }); $('s-obs-box').innerHTML = '<div class="bloco"><div class="campo" style="margin-top:0"><label for="s-obs">Observações (opcional)</label><textarea id="s-obs" rows="2" placeholder="Alguma dúvida ou pedido especial?">' + esc(d.obs) + '</textarea></div></div>'; $('s-obs').addEventListener('input', () => gravar(CHAVE_DADOS, { obs: $('s-obs').value })); }
 
   // ----- 3) Resumo e envio -----
-  const descontoPrimeira = () => (ident.modo === 'cadastrada' && ident.primeiraCompra && !ident.aniversario) ? Math.round(totalSacola() * (cfg.primeiraCompraPercentual || 0.05) * 100) / 100 : 0;
+  // Desconto de 1ª compra só nas peças fora da promoção (peça em promoção já está com o preço final)
+  const totalForaPromo = () => sacola.reduce((t, s) => t + (porId[s.id] && !porId[s.id].precoPromo ? porId[s.id].preco * s.qtd : 0), 0);
+  const temPromoNaSacola = () => sacola.some((s) => porId[s.id] && porId[s.id].precoPromo);
+  const temDireitoPrimeira = () => ident.modo === 'cadastrada' && ident.primeiraCompra && !ident.aniversario;
+  const descontoPrimeira = () => temDireitoPrimeira() ? Math.round(totalForaPromo() * (cfg.primeiraCompraPercentual || 0.05) * 100) / 100 : 0;
   const freteAtual = () => (ent.tipo === 'correios' && ent.freteSel) ? ent.freteSel.preco : 0;
   function faltaAlgo() {
     if (!sacola.length) return 'Sua sacola está vazia.';
@@ -1015,7 +1019,8 @@
     const total = totalSacola(), desc = descontoPrimeira(), frete = freteAtual();
     const falta = faltaAlgo();
     $('s-rodape').innerHTML = '<div class="resumo"><div class="l"><span>Peças</span><span>' + brl(total) + '</span></div>' +
-      (desc > 0 ? '<div class="l d"><span>Desconto 1ª compra (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%)</span><span>- ' + brl(desc) + '</span></div>' : '') +
+      (desc > 0 ? '<div class="l d"><span>Desconto 1ª compra (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%' + (temPromoNaSacola() ? ', fora as peças em promoção' : '') + ')</span><span>- ' + brl(desc) + '</span></div>' : '') +
+      (temDireitoPrimeira() && desc <= 0 && temPromoNaSacola() ? '<div class="l"><span style="font-size:.85em;opacity:.8">O desconto de 1ª compra não vale para peças em promoção. Ele fica para a sua próxima compra.</span></div>' : '') +
       (ent.tipo === 'correios' ? '<div class="l"><span>Frete</span><span>' + (ent.freteSel ? brl(frete) : 'a calcular') + '</span></div>' : '') +
       '<div class="total-linha" style="margin-top:6px"><span>Total estimado</span><span class="v">' + brl(total - desc + frete) + '</span></div></div>' +
       '<button class="btn-zap" id="btn-enviar-pedido"' + (enviando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="' + ZAP + '"/></svg> ' + (enviando ? 'Enviando...' : 'Fazer pedido no WhatsApp') + '</button>' +
@@ -1078,7 +1083,7 @@
     msg += '\n*Peças:*\n';
     r.itens.forEach((p, i) => { msg += (i + 1) + ') ' + p.descricao + ' | ' + [p.cor && 'Cor ' + p.cor, p.tamanho && 'Tam. ' + p.tamanho].filter(Boolean).join(' | ') + ' | ' + p.qtd + 'x ' + brl(p.preco) + ' (cód. ' + p.id + ')\n'; });
     msg += '\n*Total das peças:* ' + brl(r.total) + '\n';
-    if (ehCad && ident.primeiraCompra && !ident.aniversario) msg += '*Tenho direito ao desconto de 1ª compra* (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%)\n';
+    if (ehCad && ident.primeiraCompra && !ident.aniversario && descontoPrimeira() > 0) msg += '*Tenho direito ao desconto de 1ª compra* (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%' + (temPromoNaSacola() ? ' nas peças fora da promoção' : '') + ')\n';
     if (ent.tipo === 'retirada') msg += '\n*Entrega:* Retirar na ' + r.loja + '\n';
     else if (ent.tipo === 'uber') msg += '\n*Entrega:* Uber Entrega (eu mesma peço o Uber), buscando na ' + r.loja + '\n*CEP:* ' + maskCep(ent.cep) + ' (' + ent.endereco + ')\n';
     else if (ent.tipo === 'correios') msg += '\n*Entrega:* Correios (' + (ent.freteSel ? ent.freteSel.nome + ' ' + brl(ent.freteSel.preco) + (ent.freteSel.prazo ? ', ' + ent.freteSel.prazo + ' dias úteis' : '') : '') + ')\n*Endereço:* ' + ent.endereco + ', nº ' + ent.numero + (ent.compl ? ' ' + ent.compl : '') + ' - CEP ' + maskCep(ent.cep) + '\n';

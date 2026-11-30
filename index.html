@@ -238,6 +238,11 @@
   s.de { color: var(--muted, #8a7f78); font-weight: 400; font-size: .85em; margin-right: 4px; }
   .selo.promo { background: #b3261e; color: #fff; }
   /* destaque da live */
+  .promo-box { margin:16px 12px 0; padding:14px 12px 12px; border-radius:18px; background:#fff4e8; border:1px solid #f0d9bd; }
+  .promo-box h3 { margin:0 4px; font-size:1.05rem; color:var(--bordo); }
+  .promo-box .promo-sub { margin:3px 4px 10px; font-size:.82rem; color:#8a5a00; }
+  .promo-box .ver-todas { display:block; margin:10px auto 0; border:1px solid var(--bordo); background:#fff; color:var(--bordo); border-radius:999px; padding:7px 18px; font-size:.85rem; font-weight:600; }
+  .cartao .ate { font-size:.72rem; color:#b3261e; font-weight:600; }
   .live-box { margin-top:16px; padding:14px 12px 12px; border-radius:18px; background:linear-gradient(135deg,var(--bordo),var(--bordo2)); color:#fff; }
   .live-box + .live-box { margin-top:10px; }
   .live-box h3 { margin:0 4px; font-size:1.05rem; color:var(--dourado); }
@@ -527,6 +532,7 @@
       f.preco = precos.length ? Math.min.apply(null, precos) : 0;
       const emPromo = f.itens.filter(i => i.saldo > 0 && i.precoDe && i.preco === f.preco)[0];
       f.precoDe = emPromo ? emPromo.precoDe : 0; f.promoFim = emPromo ? emPromo.promoFim : '';
+      f.promoIds = f.itens.filter(i => i.saldo > 0 && i.promoId).map(i => i.promoId);
       f.capa = (f.listaCores.find(c => c.foto && c.tams.some(t => t.saldo > 0)) || f.listaCores.find(c => c.foto) || {}).foto || '';
       f.itens.forEach(i => { if (!i.foto) i.foto = (f.cores[norm(i.cor) || 'unica'] || {}).foto || f.capa; });
       f.det = detFam[f.id] || null; f.colecoes = (f.det && f.det.colecoes) || [];
@@ -573,13 +579,13 @@
     const qtd = {}; familias.forEach(f => { if (f.categoria) qtd[f.categoria] = (qtd[f.categoria] || 0) + 1; });
     const ordem = (vitrine.ordemCategorias || []).map(norm);
     const pos = c => { const i = ordem.indexOf(norm(c)); return i === -1 ? 999 : i; };
-    const cats = ['Todas'].concat(familias.some(f => f.novo) ? ['Novidades'] : []).concat(Object.keys(qtd).sort((a, b) => (pos(a) - pos(b)) || (qtd[b] - qtd[a]) || a.localeCompare(b)));
+    const cats = ['Todas'].concat(familias.some(f => f.precoDe) ? ['Promoções'] : []).concat(familias.some(f => f.novo) ? ['Novidades'] : []).concat(Object.keys(qtd).sort((a, b) => (pos(a) - pos(b)) || (qtd[b] - qtd[a]) || a.localeCompare(b)));
     const cols = (vitrine.colecoes || []).filter(c => familias.some(f => f.colecoes.indexOf(c.id) > -1));
     // foto de capa de cada categoria (a peça mais recente que tem foto)
     const capaDe = fn => { const f = familias.find(x => x.capa && fn(x)); return f ? thumb(f.capa) : ''; };
     const bola = (img, txt) => '<span class="bola">' + (img ? '<img loading="lazy" src="' + esc(img) + '" alt="">' : esc(String(txt).slice(0, 1))) + '</span>';
     $('pil-cat').innerHTML = cols.map(c => '<button class="circ colecao' + (colAtiva === c.id ? ' ativa' : '') + '" data-col="' + esc(c.id) + '">' + bola(capaDe(f => f.colecoes.indexOf(c.id) > -1), c.nome) + esc(c.nome) + '</button>').join('') +
-      cats.map(c => '<button class="circ' + (c === catAtiva && !colAtiva ? ' ativa' : '') + '" data-c="' + esc(c) + '">' + bola(c === 'Todas' ? capaDe(() => true) : c === 'Novidades' ? capaDe(f => f.novo) : capaDe(f => f.categoria === c), c) + esc(c === 'Todas' ? 'Ver tudo' : c) + '</button>').join('');
+      cats.map(c => '<button class="circ' + (c === catAtiva && !colAtiva ? ' ativa' : '') + '" data-c="' + esc(c) + '">' + bola(c === 'Todas' ? capaDe(() => true) : c === 'Novidades' ? capaDe(f => f.novo) : c === 'Promoções' ? capaDe(f => f.precoDe) : capaDe(f => f.categoria === c), c) + esc(c === 'Todas' ? 'Ver tudo' : c) + '</button>').join('');
     const tams = Array.from(new Set(produtos.filter(p => p.saldo > 0 && p.tamanho).map(p => p.tamanho))).sort(ordenarTam);
     const mostrar = tams.length > 1;
     $('pil-tam').classList.toggle('oculto', !mostrar); $('rot-tam').classList.toggle('oculto', !mostrar);
@@ -604,6 +610,7 @@
     const lista = familias.filter(f => {
       if (colAtiva && f.colecoes.indexOf(colAtiva) === -1) return false;
       if (catAtiva === 'Novidades') { if (!f.novo) return false; }
+      else if (catAtiva === 'Promoções') { if (!f.precoDe) return false; }
       else if (catAtiva !== 'Todas' && f.categoria !== catAtiva) return false;
       if (tamAtivo && !f.itens.some(i => i.saldo > 0 && i.tamanho === tamAtivo)) return false;
       if (tokens.length && !casaBusca(f, tokens)) return false;
@@ -625,7 +632,7 @@
     const bol = f.listaCores.filter(c => c.tams.some(t => t.saldo > 0)).slice(0, 6);
     const mais = f.listaCores.filter(c => c.tams.some(t => t.saldo > 0)).length - bol.length;
     const poucas = f.saldo > 0 && f.saldo <= 2, esg = f.saldo <= 0;
-    return '<button class="cartao' + (esg ? ' sem-estoque' : '') + '" data-f="' + esc(f.id) + '"><div class="foto"><img ' + (n < 6 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + esc(thumb(f.capa) || PLACEHOLDER) + '" alt="' + esc(f.descricao) + '" onerror="this.onerror=null;this.src=\'' + PLACEHOLDER.replace(/'/g, "\\'") + '\'">' + (esg ? '' : f.precoDe ? '<span class="selo promo">-' + Math.round((1 - f.preco / f.precoDe) * 100) + '%</span>' : f.novo ? '<span class="selo novo">Novidade</span>' : '') + (poucas ? '<span class="selo">Últimas unidades</span>' : '') + (esg ? '<span class="selo esgotada">Esgotada</span>' : '') + '</div><div class="info"><div class="nome">' + esc(f.descricao || 'Peça') + '</div><div class="preco">' + (f.precoDe ? '<s class="de">' + brl(f.precoDe) + '</s> ' : '') + (f.preco ? brl(f.preco) : 'Consulte') + '</div><div class="bolinhas">' + bol.map(c => '<span class="bolinha" title="' + esc(c.cor) + '" style="background:' + corCss(c.cor) + '"></span>').join('') + (mais > 0 ? '<small>+' + mais + '</small>' : '') + '</div></div></button>';
+    return '<button class="cartao' + (esg ? ' sem-estoque' : '') + '" data-f="' + esc(f.id) + '"><div class="foto"><img ' + (n < 6 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + esc(thumb(f.capa) || PLACEHOLDER) + '" alt="' + esc(f.descricao) + '" onerror="this.onerror=null;this.src=\'' + PLACEHOLDER.replace(/'/g, "\\'") + '\'">' + (esg ? '' : f.precoDe ? '<span class="selo promo">-' + Math.round((1 - f.preco / f.precoDe) * 100) + '%</span>' : f.novo ? '<span class="selo novo">Novidade</span>' : '') + (poucas ? '<span class="selo">Últimas unidades</span>' : '') + (esg ? '<span class="selo esgotada">Esgotada</span>' : '') + '</div><div class="info"><div class="nome">' + esc(f.descricao || 'Peça') + '</div><div class="preco">' + (f.precoDe ? '<s class="de">' + brl(f.precoDe) + '</s> ' : '') + (f.preco ? brl(f.preco) : 'Consulte') + '</div>' + (f.precoDe && f.promoFim && !esg ? '<div class="ate">Promoção até ' + esc(String(f.promoFim).slice(0, 5)) + '</div>' : '') + '<div class="bolinhas">' + bol.map(c => '<span class="bolinha" title="' + esc(c.cor) + '" style="background:' + corCss(c.cor) + '"></span>').join('') + (mais > 0 ? '<small>+' + mais + '</small>' : '') + '</div></div></button>';
   }
   // ---------- vitrine: banners e destaques ----------
   // ---------- destaque da live (no dia da live até 3h depois do término) ----------
@@ -647,6 +654,24 @@
         '<div class="destaques">' + fs.map((f, i) => '<div class="live-item">' + cartaoHtml(f, i) + (f.saldo <= 0 ? '<button class="btn-espera" data-espera="' + esc(f.id) + '">Avise-me quando chegar</button>' : '') + '</div>').join('') + '</div></div>';
     }).join('');
   }
+  // ---------- promoções em destaque (some sozinho quando a promoção acaba) ----------
+  function promocoesHtml() {
+    const agora = Date.now() + offsetSrv;
+    const ps = (vitrine.promocoes || []).filter(x => x.ate > agora);
+    clearTimeout(promocoesHtml._t);
+    const prox = ps.map(x => x.ate).sort((a, b) => a - b)[0];
+    if (prox) promocoesHtml._t = setTimeout(() => carregarCatalogo(true), Math.min(prox - agora + 1500, 2147483000)); // preço volta ao normal: recarrega
+    if (!ps.length) return '';
+    const ids = ps.map(x => x.id);
+    const fs = familias.filter(f => f.precoDe && f.saldo > 0 && (f.promoIds || []).some(i => ids.indexOf(i) > -1))
+      .sort((a, b) => (1 - b.preco / b.precoDe) - (1 - a.preco / a.precoDe));
+    if (!fs.length) return '';
+    const fins = Array.from(new Set(ps.map(x => x.fim))).sort();
+    const sub = fins.length === 1 ? 'Até ' + fins[0].slice(8, 10) + '/' + fins[0].slice(5, 7) + ' ou enquanto durar o estoque' : 'Por tempo limitado, enquanto durar o estoque';
+    const mostra = fs.slice(0, 12);
+    return '<div class="promo-box"><h3>🏷️ Em promoção</h3><div class="promo-sub">' + esc(sub) + '</div><div class="destaques">' + mostra.map((f, i) => cartaoHtml(f, i)).join('') + '</div>' +
+      (fs.length > 2 ? '<button type="button" class="ver-todas" data-promos="1">Ver todas as ' + fs.length + ' peças em promoção</button>' : '') + '</div>';
+  }
   // coleções no ar com peças no catálogo (a primeira ganha o destaque grande do topo)
   const colecoesNoAr = () => (vitrine.colecoes || []).filter(c => familias.some(f => f.colecoes.indexOf(c.id) > -1));
   function colecaoHtml() {
@@ -660,7 +685,7 @@
     desenharFiltros(); desenharGrade(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function desenharVitrine() {
-    const colH = colecaoHtml(); let h = livesHtml() + colH;
+    const colH = colecaoHtml(); let h = livesHtml() + promocoesHtml() + colH;
     const bs = vitrine.banners || [];
     if (bs.length) h += '<div class="banners" id="banners">' + bs.map(b => '<button class="banner" data-link="' + esc(b.link || '') + '"><img src="' + esc(grande(b.imagem)) + '" alt="' + esc(b.titulo || '') + '">' + (b.titulo || b.subtitulo ? '<div class="txt">' + (b.titulo ? '<b>' + esc(b.titulo) + '</b>' : '') + (b.subtitulo ? '<small>' + esc(b.subtitulo) + '</small>' : '') + (b.link ? '<br><span class="cta">Conferir</span>' : '') + '</div>' : '') + '</button>').join('') + '</div>';
     else if (familias.length && !colH) {
@@ -676,6 +701,7 @@
   }
   $('vitrine').addEventListener('click', e => {
     const w = e.target.closest('[data-espera]'); if (w) { abrirEspera(w.dataset.espera, true); return; }
+    if (e.target.closest('[data-promos]')) { catAtiva = 'Promoções'; colAtiva = ''; desenharFiltros(); desenharGrade(); $('pil-cat').scrollIntoView({ behavior: 'smooth' }); return; }
     const hc = e.target.closest('.col-heroi'); if (hc) { abrirColecao(hc.dataset.col); return; }
     const c = e.target.closest('.cartao'); if (c) { abrirPeca(c.dataset.f); return; }
     const b = e.target.closest('.banner'); if (!b || !b.dataset.link) return;
@@ -998,7 +1024,11 @@
   function desenharObs() { const d = ler(CHAVE_DADOS, { obs: '' }); $('s-obs-box').innerHTML = '<div class="bloco"><div class="campo" style="margin-top:0"><label for="s-obs">Observações (opcional)</label><textarea id="s-obs" rows="2" placeholder="Alguma dúvida ou pedido especial?">' + esc(d.obs) + '</textarea></div></div>'; $('s-obs').addEventListener('input', () => gravar(CHAVE_DADOS, { obs: $('s-obs').value })); }
 
   // ----- 3) Resumo e envio -----
-  const descontoPrimeira = () => (ident.modo === 'cadastrada' && ident.primeiraCompra && !ident.aniversario) ? Math.round(totalSacola() * (cfg.primeiraCompraPercentual || 0.05) * 100) / 100 : 0;
+  // Desconto de 1ª compra só nas peças fora da promoção (peça em promoção já está com o preço final)
+  const totalForaPromo = () => sacola.reduce((t, s) => t + (porId[s.id] && !porId[s.id].precoPromo ? porId[s.id].preco * s.qtd : 0), 0);
+  const temPromoNaSacola = () => sacola.some((s) => porId[s.id] && porId[s.id].precoPromo);
+  const temDireitoPrimeira = () => ident.modo === 'cadastrada' && ident.primeiraCompra && !ident.aniversario;
+  const descontoPrimeira = () => temDireitoPrimeira() ? Math.round(totalForaPromo() * (cfg.primeiraCompraPercentual || 0.05) * 100) / 100 : 0;
   const freteAtual = () => (ent.tipo === 'correios' && ent.freteSel) ? ent.freteSel.preco : 0;
   function faltaAlgo() {
     if (!sacola.length) return 'Sua sacola está vazia.';
@@ -1015,7 +1045,8 @@
     const total = totalSacola(), desc = descontoPrimeira(), frete = freteAtual();
     const falta = faltaAlgo();
     $('s-rodape').innerHTML = '<div class="resumo"><div class="l"><span>Peças</span><span>' + brl(total) + '</span></div>' +
-      (desc > 0 ? '<div class="l d"><span>Desconto 1ª compra (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%)</span><span>- ' + brl(desc) + '</span></div>' : '') +
+      (desc > 0 ? '<div class="l d"><span>Desconto 1ª compra (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%' + (temPromoNaSacola() ? ', fora as peças em promoção' : '') + ')</span><span>- ' + brl(desc) + '</span></div>' : '') +
+      (temDireitoPrimeira() && desc <= 0 && temPromoNaSacola() ? '<div class="l"><span style="font-size:.85em;opacity:.8">O desconto de 1ª compra não vale para peças em promoção. Ele fica para a sua próxima compra.</span></div>' : '') +
       (ent.tipo === 'correios' ? '<div class="l"><span>Frete</span><span>' + (ent.freteSel ? brl(frete) : 'a calcular') + '</span></div>' : '') +
       '<div class="total-linha" style="margin-top:6px"><span>Total estimado</span><span class="v">' + brl(total - desc + frete) + '</span></div></div>' +
       '<button class="btn-zap" id="btn-enviar-pedido"' + (enviando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="' + ZAP + '"/></svg> ' + (enviando ? 'Enviando...' : 'Fazer pedido no WhatsApp') + '</button>' +
@@ -1078,7 +1109,7 @@
     msg += '\n*Peças:*\n';
     r.itens.forEach((p, i) => { msg += (i + 1) + ') ' + p.descricao + ' | ' + [p.cor && 'Cor ' + p.cor, p.tamanho && 'Tam. ' + p.tamanho].filter(Boolean).join(' | ') + ' | ' + p.qtd + 'x ' + brl(p.preco) + ' (cód. ' + p.id + ')\n'; });
     msg += '\n*Total das peças:* ' + brl(r.total) + '\n';
-    if (ehCad && ident.primeiraCompra && !ident.aniversario) msg += '*Tenho direito ao desconto de 1ª compra* (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%)\n';
+    if (ehCad && ident.primeiraCompra && !ident.aniversario && descontoPrimeira() > 0) msg += '*Tenho direito ao desconto de 1ª compra* (' + Math.round((cfg.primeiraCompraPercentual || 0.05) * 100) + '%' + (temPromoNaSacola() ? ' nas peças fora da promoção' : '') + ')\n';
     if (ent.tipo === 'retirada') msg += '\n*Entrega:* Retirar na ' + r.loja + '\n';
     else if (ent.tipo === 'uber') msg += '\n*Entrega:* Uber Entrega (eu mesma peço o Uber), buscando na ' + r.loja + '\n*CEP:* ' + maskCep(ent.cep) + ' (' + ent.endereco + ')\n';
     else if (ent.tipo === 'correios') msg += '\n*Entrega:* Correios (' + (ent.freteSel ? ent.freteSel.nome + ' ' + brl(ent.freteSel.preco) + (ent.freteSel.prazo ? ', ' + ent.freteSel.prazo + ' dias úteis' : '') : '') + ')\n*Endereço:* ' + ent.endereco + ', nº ' + ent.numero + (ent.compl ? ' ' + ent.compl : '') + ' - CEP ' + maskCep(ent.cep) + '\n';
@@ -1103,7 +1134,7 @@
     if (qc || qt || qb || qcor) {
       if (qc) {
         const cat = Array.from(new Set(familias.map(f => f.categoria).filter(Boolean))).find(c => norm(c) === qc);
-        if (cat) catAtiva = cat; else toast('Categoria não encontrada');
+        if (cat) catAtiva = cat; else if (qc === 'promocoes' || qc === 'promocao') { if (familias.some(f => f.precoDe)) catAtiva = 'Promoções'; else toast('Nenhuma promoção no momento'); } else toast('Categoria não encontrada');
       }
       if (qt) {
         const tam = Array.from(new Set(produtos.filter(p => p.saldo > 0 && p.tamanho).map(p => p.tamanho))).find(t => norm(t) === qt);

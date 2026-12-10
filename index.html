@@ -9,6 +9,12 @@
 <link rel="preconnect" href="https://gfxlvsyondbnmpdfwplp.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta name="theme-color" content="#faf7f4">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="USE ELLBA">
+<meta property="og:title" content="USE ELLBA | Catálogo">
+<meta property="og:description" content="Moda feminina. Escolha suas peças e finalize pelo WhatsApp.">
+<meta property="og:image" content="https://catalogo-useellba.netlify.app/icon-512.png">
+<meta property="og:locale" content="pt_BR">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="icon-180.png">
@@ -150,6 +156,10 @@
   .btn-zap:disabled { opacity:.5; }
   .nota { font-size:.78rem; color:var(--muted); text-align:center; margin-top:8px; }
   .toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px); background:#2b1a1c; color:#fff; padding:11px 18px; border-radius:999px; font-size:.9rem; z-index:90; opacity:0; transition:.25s; pointer-events:none; max-width:90vw; text-align:center; }
+  .cartao .foto .compart { position:absolute; right:8px; bottom:8px; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.92); color:var(--bordo); display:flex; align-items:center; justify-content:center; box-shadow:0 1px 4px rgba(0,0,0,.15); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:pointer; }
+  .cartao .foto .compart svg, .btn-compart svg { width:18px; height:18px; }
+  .folha-topo .acoes-topo { display:flex; gap:8px; align-items:center; }
+  .btn-compart { height:40px; padding:0 14px; border-radius:999px; background:#f1e9e3; color:var(--bordo); font-weight:600; font-size:.88rem; display:inline-flex; align-items:center; gap:6px; }
   .toast.mostra { opacity:1; transform:translateX(-50%) translateY(0); }
   table.medidas { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
   table.medidas th, table.medidas td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--linha); font-size:.9rem; }
@@ -404,7 +414,7 @@
 
 <!-- Produto -->
 <section class="folha" id="folha-produto" role="dialog" aria-modal="true" aria-label="Detalhe da peça">
-  <div class="folha-topo"><h2 id="p-topo">Peça</h2><button class="fechar" onclick="fecharTudo()" aria-label="Fechar">&times;</button></div>
+  <div class="folha-topo"><h2 id="p-topo">Peça</h2><div class="acoes-topo"><button class="btn-compart" onclick="compartilharPeca()" aria-label="Compartilhar esta peça"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button><button class="fechar" onclick="fecharTudo()" aria-label="Fechar">&times;</button></div></div>
   <div class="folha-corpo"><div class="prod" id="p-corpo"></div></div>
   <div class="folha-rodape"><button class="btn-add" id="p-add" onclick="adicionarDaPeca()">Adicionar à sacola</button></div>
 </section>
@@ -457,6 +467,7 @@
   function gravar(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) {} }
   function thumb(u) { if (u && u.indexOf('drive.google.com/thumbnail') > -1) return u.replace(/sz=w\d+/, 'sz=w400'); return (u && u.indexOf('res.cloudinary.com') > -1) ? u.replace('/upload/q_auto,w_700/', '/upload/q_auto:eco,f_auto,w_360/').replace('/upload/q_auto,', '/upload/q_auto:eco,f_auto,') : u; }
   function grande(u) { return (u && u.indexOf('res.cloudinary.com') > -1 && u.indexOf('f_auto') === -1) ? u.replace('/upload/q_auto,', '/upload/q_auto,f_auto,') : u; }
+  const ICONE_COMPART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('mostra'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('mostra'), 2600); }
   const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="100%" height="100%" fill="#efe6e0"/><text x="50%" y="50%" fill="#b9a99f" font-family="Georgia" font-size="22" text-anchor="middle">USE ELLBA</text></svg>');
   const CORES = { branco:'#ffffff', branca:'#ffffff', off:'#f4efe6', offwhite:'#f4efe6', creme:'#f2e8d0', bege:'#d9c3a0', nude:'#e0b9a2', preto:'#1b1b1b', preta:'#1b1b1b', cinza:'#9a9a9a', chumbo:'#4d4f53', prata:'#c0c0c0', vermelho:'#c0272d', vermelha:'#c0272d', vinho:'#6d1a2b', bordo:'#4a151b', marsala:'#7a2a35', rosa:'#e8a0b4', pink:'#e0408a', fucsia:'#c2185b', rose:'#d9a0a0', laranja:'#ef8a2c', coral:'#f2735f', terracota:'#b9573a', amarelo:'#f2d03b', mostarda:'#c9a227', dourado:'#d4af37', verde:'#2e7d4f', oliva:'#6b7a3a', militar:'#4b5320', menta:'#a8dcc0', turquesa:'#2bb8b0', azul:'#2f5fb3', marinho:'#16254d', royal:'#2849b8', jeans:'#4a6fa5', celeste:'#8ec3ee', lilas:'#b79bd6', roxo:'#6b3fa0', uva:'#5a2a6e', marrom:'#6b4429', caramelo:'#b8793a', camel:'#b8895a', estampado:'#d9a0b4', estampada:'#d9a0b4', floral:'#d9a0b4', listrado:'#8aa4c8', listrada:'#8aa4c8' };
@@ -632,7 +643,7 @@
     const bol = f.listaCores.filter(c => c.tams.some(t => t.saldo > 0)).slice(0, 6);
     const mais = f.listaCores.filter(c => c.tams.some(t => t.saldo > 0)).length - bol.length;
     const poucas = f.saldo > 0 && f.saldo <= 2, esg = f.saldo <= 0;
-    return '<button class="cartao' + (esg ? ' sem-estoque' : '') + '" data-f="' + esc(f.id) + '"><div class="foto"><img ' + (n < 6 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + esc(thumb(f.capa) || PLACEHOLDER) + '" alt="' + esc(f.descricao) + '" onerror="this.onerror=null;this.src=\'' + PLACEHOLDER.replace(/'/g, "\\'") + '\'">' + (esg ? '' : f.precoDe ? '<span class="selo promo">-' + Math.round((1 - f.preco / f.precoDe) * 100) + '%</span>' : f.novo ? '<span class="selo novo">Novidade</span>' : '') + (poucas ? '<span class="selo">Últimas unidades</span>' : '') + (esg ? '<span class="selo esgotada">Esgotada</span>' : '') + '</div><div class="info"><div class="nome">' + esc(f.descricao || 'Peça') + '</div><div class="preco">' + (f.precoDe ? '<s class="de">' + brl(f.precoDe) + '</s> ' : '') + (f.preco ? brl(f.preco) : 'Consulte') + '</div>' + (f.precoDe && f.promoFim && !esg ? '<div class="ate">Promoção até ' + esc(String(f.promoFim).slice(0, 5)) + '</div>' : '') + '<div class="bolinhas">' + bol.map(c => '<span class="bolinha" title="' + esc(c.cor) + '" style="background:' + corCss(c.cor) + '"></span>').join('') + (mais > 0 ? '<small>+' + mais + '</small>' : '') + '</div></div></button>';
+    return '<button class="cartao' + (esg ? ' sem-estoque' : '') + '" data-f="' + esc(f.id) + '"><div class="foto"><img ' + (n < 6 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" src="' + esc(thumb(f.capa) || PLACEHOLDER) + '" alt="' + esc(f.descricao) + '" onerror="this.onerror=null;this.src=\'' + PLACEHOLDER.replace(/'/g, "\\'") + '\'">' + (esg ? '' : f.precoDe ? '<span class="selo promo">-' + Math.round((1 - f.preco / f.precoDe) * 100) + '%</span>' : f.novo ? '<span class="selo novo">Novidade</span>' : '') + (poucas ? '<span class="selo">Últimas unidades</span>' : '') + (esg ? '<span class="selo esgotada">Esgotada</span>' : '') + '<span class="compart" role="button" tabindex="0" aria-label="Compartilhar ' + esc(f.descricao || 'peça') + '" data-compart="' + esc(f.id) + '">' + ICONE_COMPART + '</span></div><div class="info"><div class="nome">' + esc(f.descricao || 'Peça') + '</div><div class="preco">' + (f.precoDe ? '<s class="de">' + brl(f.precoDe) + '</s> ' : '') + (f.preco ? brl(f.preco) : 'Consulte') + '</div>' + (f.precoDe && f.promoFim && !esg ? '<div class="ate">Promoção até ' + esc(String(f.promoFim).slice(0, 5)) + '</div>' : '') + '<div class="bolinhas">' + bol.map(c => '<span class="bolinha" title="' + esc(c.cor) + '" style="background:' + corCss(c.cor) + '"></span>').join('') + (mais > 0 ? '<small>+' + mais + '</small>' : '') + '</div></div></button>';
   }
   // ---------- vitrine: banners e destaques ----------
   // ---------- destaque da live (no dia da live até 3h depois do término) ----------
@@ -720,7 +731,29 @@
     colAtiva = ''; catAtiva = 'Todas'; tamAtivo = ''; termo = ''; corLink = ''; $('busca').value = '';
     desenharFiltros(); desenharGrade();
   });
-  $('grade').addEventListener('click', e => { const b = e.target.closest('.cartao'); if (b) abrirPeca(b.dataset.f); });
+  $('grade').addEventListener('click', e => { const sh = e.target.closest('[data-compart]'); if (sh) { e.stopPropagation(); compartilharFamilia(sh.dataset.compart); return; } const b = e.target.closest('.cartao'); if (b) abrirPeca(b.dataset.f); });
+
+  // ---------- compartilhar (link direto para a peça / modelo) ----------
+  const LINK_BASE = 'https://catalogo-useellba.netlify.app/';
+  function linkDaPeca(famId, cor) { return LINK_BASE + '?familia=' + encodeURIComponent(famId) + (cor ? '&cor=' + encodeURIComponent(cor) : ''); }
+  async function compartilhar(nome, url) {
+    const texto = 'Separei esta peça da USE ELLBA para você: ' + nome;
+    if (navigator.share) {
+      try { await navigator.share({ title: nome + ' | USE ELLBA', text: texto, url: url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const tudo = texto + '\n' + url;
+    try { await navigator.clipboard.writeText(tudo); toast('Link copiado! É só colar onde quiser.'); return; } catch (e) {}
+    try { const t = document.createElement('textarea'); t.value = tudo; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) { toast('Link copiado! É só colar onde quiser.'); return; } } catch (e) {}
+    toast('Não consegui copiar. Link: ' + url);
+  }
+  function compartilharFamilia(famId) { const f = famPorId(famId); if (!f) return; compartilhar(f.descricao || 'Peça', linkDaPeca(f.id)); }
+  window.compartilharPeca = () => {
+    if (!pecaAtual) return;
+    const f = pecaAtual.fam, c = pecaAtual.cor;
+    const temCor = c && c.cor && c.cor !== 'Única' && f.listaCores.length > 1;
+    compartilhar((f.descricao || 'Peça') + (temCor ? ' (' + c.cor + ')' : ''), linkDaPeca(f.id, temCor ? c.cor : ''));
+  };
 
   // ---------- folha da peça ----------
   function abrirFolha(id) { $('fundo').classList.add('aberto'); $(id).classList.add('aberta'); document.body.classList.add('travado'); }
@@ -1130,7 +1163,9 @@
     // filtros por link: ?categoria=Blusas  ?tamanho=M  ?q=floral  (podem ser combinados)
     const qcol = norm(q.get('colecao') || '');
     if (qcol) { const c = (vitrine.colecoes || []).find(x => norm(x.id) === qcol || norm(x.nome) === qcol); if (c) abrirColecao(c.id); else toast('Essa coleção ainda não está no ar'); }
-    const qc = norm(q.get('categoria') || ''), qt = norm(q.get('tamanho') || ''), qb = (q.get('q') || '').trim().slice(0, 60), qcor = norm(q.get('cor') || '');
+    const fid = (q.get('familia') || '').trim().toUpperCase().replace(/\s+/g, '');
+    const corPedida = norm(q.get('cor') || '');
+    const qc = norm(q.get('categoria') || ''), qt = norm(q.get('tamanho') || ''), qb = (q.get('q') || '').trim().slice(0, 60), qcor = fid ? '' : corPedida; // com ?familia=, a cor só escolhe a cor da peça
     if (qc || qt || qb || qcor) {
       if (qc) {
         const cat = Array.from(new Set(familias.map(f => f.categoria).filter(Boolean))).find(c => norm(c) === qc);
@@ -1151,10 +1186,13 @@
         else if (!achadas.length) toast('Cor indisponível no momento');
       }
     }
-    const fid = (q.get('familia') || '').trim().toUpperCase().replace(/\s+/g, '');
     if (fid) {
       const f = famTodas[fid] || Object.values(famTodas).find(x => x.id.toUpperCase() === fid) || (function() { const it = produtos.find(p => p.id.toUpperCase() === fid); return it ? famPorId(it.familia) : null; })();
-      if (f) abrirPeca(f.id); else toast('Essa peça não está mais disponível');
+      if (f) {
+        const corF = corPedida ? f.listaCores.find(c => norm(c.cor) === corPedida) : null;
+        if (corPedida && (!corF || !corF.tams.some(t => t.saldo > 0)) && f.saldo > 0) toast('Essa cor acabou, mas veja as outras');
+        abrirPeca(f.id, corF && corF.tams.some(t => t.saldo > 0) ? corF : undefined);
+      } else toast('Essa peça não está mais disponível');
     }
     const pid = (q.get('produto') || '').trim().toUpperCase().replace(/\s+/g, '');
     if (pid) {
